@@ -19,7 +19,7 @@ S, L = cfg["sft"], cfg["lora"]
 start = a.start or S["start"]
 src_path = S["cpt_model_dir"] if start == "cpt" else cfg["base_model"]
 out_dir = f"sft_from_{start}"
-res_dir = f"results/sft_{start}"
+res_dir = f"results/phase2/sft_{start}"
 os.makedirs(res_dir, exist_ok=True)
 set_seed(cfg["seed"])
 

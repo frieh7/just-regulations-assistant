@@ -100,8 +100,8 @@ Training was run on a Kaggle T4. Settings are in `config.yaml`; seed is 42.
 
 ## Train
 ```bash
-python train_cpt.py                  # -> cpt_model/ , results/cpt/
-python train_sft.py --start cpt      # -> sft_from_cpt/ , results/sft_cpt/
+python train_cpt.py                  # -> cpt_model/ , results/phase2/cpt/
+python train_sft.py --start cpt      # -> sft_from_cpt/ , results/phase2/sft_cpt/
 python train_sft.py --start base     # optional comparison (not run in Phase 2)
 ```
 CPT corpus (cleaned text of the study plans, split by document) is in `data/cpt/`
@@ -109,7 +109,7 @@ CPT corpus (cleaned text of the study plans, split by document) is in `data/cpt/
 
 ## Score
 ```bash
-python score.py run                  # base, cpt, sft on the same 30 questions -> results/scores_<model>.csv
+python score.py run                  # base, cpt, sft on the same 30 questions -> results/phase2/scores_<model>.csv
 # two graders fill grader_1 / grader_2 (1, 0.5, 0) for manual rows; agreed value goes in `score`
 python score.py summarize            # accuracy, refusal accuracy, agreement -> SCOREBOARD.md
 ```
@@ -121,4 +121,4 @@ All three models are called through the same function (`ask` in `score.py`).
 - No test question appears in the SFT data (checked for exact and near-text overlap).
 
 ## Results
-See `SCOREBOARD.md` and `results/`.
+See `SCOREBOARD.md` and `results/phase2/`.

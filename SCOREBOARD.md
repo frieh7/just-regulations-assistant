@@ -13,9 +13,9 @@ Held-out perplexity: same text and same block size (1536) for every row, compute
 SFT accuracy on the 27 answerable questions is 11% (3/27); it wrongly refused 6 of them.
 By difficulty (easy / medium / hard) the SFT model scores 20% / 0% / 60% (hard = the 3 refusals + 2 wrong answers).
 
-**Status of the scores: first-pass grading by Claude** (files `results/claude_first_pass.xlsx`).
+**Status of the scores: first-pass grading by Claude** (files `results/phase2/claude_first_pass.xlsx`).
 The brief asks for two team graders; their independent grades and the first-agreement rate are added here
-once they finish (`results/grading_blind.xlsx` is the blank sheet). Until then these numbers are provisional.
+once they finish (`results/phase2/grading_blind.xlsx` is the blank sheet). Until then these numbers are provisional.
 
 Notes
 - Latency averages exclude question 1: the first call of the cpt and sft runs stalled on the GPU (439 s and 535 s).

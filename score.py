@@ -40,7 +40,7 @@ DEFAULT_MODELS = {
 }
 DEFAULT_TESTS = find("/kaggle/input/**/seed_test_set_plans.csv", "tests/test_questions.csv")
 DEFAULT_HELDOUT = find("/kaggle/input/**/cpt_plans_heldout.jsonl", "data/cpt/cpt_plans_heldout.jsonl")
-OUT_DIR = "results"
+OUT_DIR = "results/phase2"
 
 # ------------------------- text normalisation -------------------------
 _DIAC = re.compile("[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]")
