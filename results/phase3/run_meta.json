@@ -1,0 +1,37 @@
+{
+ "settings": {
+  "max_new_tokens": 200,
+  "do_sample": false,
+  "repetition_penalty": 1.1,
+  "seed": 42,
+  "system": "أنت مساعد لطلاب البكالوريوس في جامعة العلوم والتكنولوجيا الأردنية، تجيب عن الأسئلة حول الخطط الدراسية بدقة، وإذا ما كانت المعلومة موجودة بالوثائق تقول إنك لا تعرف."
+ },
+ "models": {
+  "zero_shot": {
+   "path": "Qwen/Qwen3-1.7B",
+   "heldout_ppl": null,
+   "avg_latency_s": 39.305958869200005,
+   "few_shot_ids": [],
+   "template_kwargs": {
+    "enable_thinking": false
+   },
+   "dtype": "torch.float32",
+   "device": "cpu"
+  },
+  "three_shot": {
+   "path": "Qwen/Qwen3-1.7B",
+   "heldout_ppl": null,
+   "avg_latency_s": 40.60887822493335,
+   "few_shot_ids": [
+    "P840-05-jo",
+    "P863-01-msa_1",
+    "R41"
+   ],
+   "template_kwargs": {
+    "enable_thinking": false
+   },
+   "dtype": "torch.float32",
+   "device": "cpu"
+  }
+ }
+}
