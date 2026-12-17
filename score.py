@@ -1,13 +1,21 @@
 """
-score.py — Phase 2: run the three models (base, +CPT, +SFT) on the 30 test questions
-and score them the same way.
+score.py — run models on the 30 test questions and score them the same way.
+
+Phase 2 (default): the three small models (base, +CPT, +SFT)  -> results/phase2/
+Phase 3 (--phase 3): Qwen3-1.7B zero-shot, 3-shot, LoRA, QLoRA, Unsloth, laptop GGUF -> results/phase3/
 
 Two modes:
-  python score.py run        # generate answers + auto scores + held-out perplexity + latency
+  python score.py run        # generate answers + auto scores + latency (+ held-out perplexity in Phase 2)
   python score.py summarize  # after the two graders fill grader_1/grader_2 → accuracy & scoreboard
 
 Every model is called through the same function (ask) with the same settings:
-greedy decoding, max_new_tokens=200, same system prompt, same chat template.
+greedy decoding, max_new_tokens=200, repetition penalty 1.1, same system prompt, the model's
+chat template. Phase 3 examples:
+  python score.py run --phase 3 --only zero_shot three_shot
+  python score.py run --phase 3 --only lora --models lora=Qwen/Qwen3-1.7B+llm-course-just-plans/just-plans-lora
+  python score.py run --phase 3 --only gguf --models gguf=api:http://localhost:11434/v1#just-plans-model
+A model is a Hub id or folder, "base+adapter" (a LoRA adapter on its base model), or
+"api:<OpenAI-compatible URL>#<model name>" (Ollama or LM Studio on a laptop).
 """
 import argparse, csv, glob, json, math, os, re, sys, time
 
@@ -41,6 +49,11 @@ DEFAULT_MODELS = {
 DEFAULT_TESTS = find("/kaggle/input/**/seed_test_set_plans.csv", "tests/test_questions.csv")
 DEFAULT_HELDOUT = find("/kaggle/input/**/cpt_plans_heldout.jsonl", "data/cpt/cpt_plans_heldout.jsonl")
 OUT_DIR = "results/phase2"
+
+# Phase 3: one base model for every row; names in FEW_SHOT get the 3 fixed train examples.
+PHASE3_MODELS = {"zero_shot": "BASE", "three_shot": "BASE",
+                 "lora": None, "qlora": None, "unsloth": None, "gguf": None}
+FEW_SHOT = {"three_shot"}
 
 # ------------------------- text normalisation -------------------------
 _DIAC = re.compile("[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]")
@@ -115,23 +128,35 @@ def auto_score(row, answer):
 
 
 # ------------------------------ models ------------------------------
-def load(path):
+def load(path, dtype=None):
+    """path: Hub id or folder, or "base+adapter" for a LoRA adapter on its 16-bit base model."""
     import torch
     from transformers import AutoTokenizer, AutoModelForCausalLM
-    tok = AutoTokenizer.from_pretrained(path)
+    base, _, adapter = path.partition("+")
+    tok = AutoTokenizer.from_pretrained(base)
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    model = AutoModelForCausalLM.from_pretrained(path, torch_dtype=torch.float32).to(dev).eval()
-    return tok, model
+    model = AutoModelForCausalLM.from_pretrained(base, torch_dtype=dtype or torch.float32).to(dev)
+    if adapter:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, adapter)
+    return tok, model.eval()
 
 
-def ask(tok, model, question):
+def messages_for(question, shots=()):
+    msgs = [{"role": "system", "content": SYSTEM}]
+    for q, a in shots:
+        msgs += [{"role": "user", "content": q}, {"role": "assistant", "content": a}]
+    return msgs + [{"role": "user", "content": question}]
+
+
+def ask(tok, model, question, shots=(), template_kwargs=None):
     """The single function every model is called through."""
     import torch
-    msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}]
+    msgs = messages_for(question, shots)
     ids = tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt",
-                                  return_dict=True).to(model.device)
+                                  return_dict=True, **(template_kwargs or {})).to(model.device)
     stop = [tok.convert_tokens_to_ids("<|im_end|>"), tok.eos_token_id]
     if torch.cuda.is_available():
         torch.cuda.synchronize()
@@ -145,6 +170,28 @@ def ask(tok, model, question):
     latency = time.perf_counter() - t0
     text = tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True).strip()
     return text, latency
+
+
+def ask_api(spec, question, shots=()):
+    """Same question through an OpenAI-compatible server (Ollama / LM Studio on the laptop).
+
+    spec: "api:http://localhost:11434/v1#model-name". Greedy (temperature 0) and the same
+    answer length; the repetition penalty (1.1) is set in the Modelfile, because the
+    OpenAI API has no such parameter.
+    """
+    import urllib.request
+    url, _, name = spec[len("api:"):].partition("#")
+    body = {"model": name, "messages": messages_for(question, shots), "temperature": 0,
+            "max_tokens": MAX_NEW_TOKENS, "seed": SEED, "stream": False}
+    req = urllib.request.Request(url.rstrip("/") + "/chat/completions", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    t0 = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=600) as r:
+        out = json.load(r)
+    latency = time.perf_counter() - t0
+    text = out["choices"][0]["message"]["content"] or ""
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+    return text, latency, out.get("usage", {}).get("completion_tokens")
 
 
 def heldout_perplexity(tok, model, path):
@@ -180,16 +227,31 @@ def run(args):
     random.seed(SEED); torch.manual_seed(SEED)
     os.makedirs(OUT_DIR, exist_ok=True)
     tests = list(csv.DictReader(open(args.tests, encoding="utf-8-sig")))
+    tests = tests[:args.limit] if getattr(args, "limit", None) else tests
     print(f"{len(tests)} test questions from {args.tests}")
+    meta_path = f"{OUT_DIR}/run_meta.json"
     meta = {}
+    if args.phase == 3 and os.path.exists(meta_path):   # Phase 3 rows are scored at different times
+        meta = json.load(open(meta_path, encoding="utf-8"))["models"]
+    loaded = (None, None, None)
     for name, path in args.models.items():
         if not path:
             print(f"[skip] {name}: no path found"); continue
         print(f"\n=== {name}: {path}")
-        tok, model = load(path)
-        rows, lat = [], []
+        shots = args.shots if name in FEW_SHOT else ()
+        api = path.startswith("api:")
+        if not api and loaded[0] != path:
+            loaded = (None, None, None); torch.cuda.empty_cache()
+            dtype = torch.float16 if (args.phase == 3 and torch.cuda.is_available()) else torch.float32
+            loaded = (path, *load(path, dtype))
+        tok, model = loaded[1], loaded[2]
+        rows, lat, ntok = [], [], []
         for t in tests:
-            ans, sec = ask(tok, model, t["question"])
+            if api:
+                ans, sec, n = ask_api(path, t["question"], shots)
+                ntok.append(n)
+            else:
+                ans, sec = ask(tok, model, t["question"], shots, args.template_kwargs)
             lat.append(sec)
             s, note = auto_score(t, ans)
             rows.append({"id": t["id"], "difficulty": t["difficulty"], "type": question_type(t),
@@ -201,13 +263,23 @@ def run(args):
         out = f"{OUT_DIR}/scores_{name}.csv"
         with open(out, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.DictWriter(f, fieldnames=FIELDS); w.writeheader(); w.writerows(rows)
-        ppl = heldout_perplexity(tok, model, args.heldout) if args.heldout and os.path.exists(args.heldout) else None
+        ppl = None
+        if args.phase == 2 and args.heldout and os.path.exists(args.heldout):
+            ppl = heldout_perplexity(tok, model, args.heldout)
         meta[name] = {"path": path, "heldout_ppl": ppl, "avg_latency_s": sum(lat) / len(lat)}
+        if args.phase == 3:
+            meta[name].update({"few_shot_ids": args.few_shot_ids if shots else [],
+                               "template_kwargs": args.template_kwargs,
+                               "dtype": "api" if api else str(model.dtype),
+                               "device": "api" if api else (torch.cuda.get_device_name(0)
+                                                            if torch.cuda.is_available() else "cpu")})
+            if api and all(ntok):
+                meta[name]["tokens_per_s_incl_prompt"] = sum(ntok) / sum(lat)
         print(f"  -> {out} | held-out ppl={ppl} | avg latency={meta[name]['avg_latency_s']:.2f}s")
-        del model; torch.cuda.empty_cache()
+    loaded = None; torch.cuda.empty_cache()
     json.dump({"settings": {"max_new_tokens": MAX_NEW_TOKENS, "do_sample": False,
                             "repetition_penalty": REPETITION_PENALTY, "seed": SEED, "system": SYSTEM},
-               "models": meta}, open(f"{OUT_DIR}/run_meta.json", "w", encoding="utf-8"),
+               "models": meta}, open(meta_path, "w", encoding="utf-8"),
               indent=1, ensure_ascii=False)
     print("\nNext: two graders fill grader_1 / grader_2 (1, 0.5, 0) for type=manual rows, "
           "agree on disagreements in 'score', then run:  python score.py summarize")
@@ -275,12 +347,25 @@ def summarize(args):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["run", "summarize"], nargs="?", default="run")
+    ap.add_argument("--phase", type=int, choices=[2, 3], default=2)
+    ap.add_argument("--config", default="config.yaml")
+    ap.add_argument("--limit", type=int, default=None, help="score only the first N questions (smoke test)")
     ap.add_argument("--tests", default=DEFAULT_TESTS)
     ap.add_argument("--heldout", default=DEFAULT_HELDOUT)
     ap.add_argument("--models", nargs="*", default=None,
                     help="name=path pairs, e.g. base=Qwen/Qwen2.5-0.5B cpt=./cpt_model")
     ap.add_argument("--only", nargs="*", default=None, help="run only these names, e.g. --only base cpt")
     args, _ = ap.parse_known_args()   # parse_known_args: also works with %run in a notebook
+    args.shots, args.few_shot_ids, args.template_kwargs = (), [], {}
+    if args.phase == 3:
+        import yaml
+        from src.sft_data import few_shot_pairs, load_pairs
+        p3 = yaml.safe_load(open(args.config, encoding="utf-8"))["phase3"]
+        OUT_DIR = "results/phase3"
+        DEFAULT_MODELS = {k: (p3["base_model"] if v == "BASE" else v) for k, v in PHASE3_MODELS.items()}
+        args.few_shot_ids = p3["few_shot_ids"]
+        args.shots = few_shot_pairs(load_pairs(p3["data_file"]), p3["few_shot_ids"])
+        args.template_kwargs = p3.get("chat_template_kwargs") or {}
     models = dict(DEFAULT_MODELS)
     if args.models:
         models.update(dict(m.split("=", 1) for m in args.models))
