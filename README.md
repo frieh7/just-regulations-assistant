@@ -122,3 +122,15 @@ All three models are called through the same function (`ask` in `score.py`).
 
 ## Results
 See `SCOREBOARD.md` and `results/phase2/`.
+
+## Phase 3 (in progress): LoRA, QLoRA and local deployment
+
+Base model: `Qwen/Qwen3-1.7B` (instruct, Arabic support), with thinking mode off everywhere.
+Settings for every Phase 3 run are under `phase3:` in `config.yaml`. Phase 2 results moved to `results/phase2/`.
+
+Check the training data with the model's own chat template before any GPU run (CPU only):
+```bash
+python -m src.sft_data      # prints one example (prompt vs. trained answer), token lengths, truncation
+```
+The SFT pairs in `data/sft_pairs.jsonl` are turned into chat messages (system, user, assistant) by
+`src/sft_data.py`; the loss is on the answer and its `<|im_end|>` token only.

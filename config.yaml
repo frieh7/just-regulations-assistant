@@ -39,3 +39,36 @@ score:                     # score.py
   max_new_tokens: 200
   greedy: true
   repetition_penalty: 1.1
+
+# ---------------------------------------------------------------------------
+# Phase 3: LoRA, QLoRA, Unsloth and local deployment (same SFT pairs, same tests)
+# ---------------------------------------------------------------------------
+phase3:
+  base_model: Qwen/Qwen3-1.7B          # instruct model, Arabic support; chosen 2026-12-17
+  # Qwen3 has a "thinking" mode. It is switched off everywhere: training, scoring and the
+  # Ollama template. With it off, the template puts an empty <think></think> block before
+  # every answer, and the model learns to answer straight away.
+  chat_template_kwargs: {enable_thinking: false}
+  end_of_turn: "<|im_end|>"            # the model's own stop token (no Phase 2 end-token hack)
+  data_file: data/sft_pairs.jsonl       # converted to chat messages on the fly (src/sft_data.py)
+  # 3-shot baseline: three fixed TRAIN pairs placed before every test question.
+  # One prerequisite (dialect), one plan-hours (MSA), one refusal; none overlap the test set.
+  few_shot_ids: [P840-05-jo, P863-01-msa_1, R41]
+
+  lora:                                 # identical for the LoRA, QLoRA and Unsloth runs
+    r: 16
+    alpha: 32
+    dropout: 0.05
+    target_modules: all-linear          # = q,k,v,o,gate,up,down projections
+
+  train:                                # identical for all three runs; only 4-bit loading differs
+    seed: 42
+    max_len: 512                        # checked with: python -m src.sft_data
+    epochs: 3
+    learning_rate: 2.0e-4
+    warmup_ratio: 0.1
+    per_device_batch_size: 2
+    grad_accum_steps: 8                 # effective batch 16
+    eval_steps: 25                      # validation loss every 25 steps
+    fp16: true                          # T4 has no bf16
+    smoke_test_steps: 60
