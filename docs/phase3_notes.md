@@ -22,4 +22,5 @@ Running log for the report and the oral discussion. Updated as each step finishe
 | LoRA base model on GPU (measured) | 3.21 GB (estimate 3.20) | Kaggle Cell 5 |
 | Baseline zero-shot / 3-shot (auto-scored rows) | 1/13 and 0/14 correct, 0/3 refusals detected | results/phase3/scores_*.csv (CPU fp32) |
 | Untrained GGUF | F16 3,288 MB -> Q4_K_M 1,056 MB; 19 tokens/s, 1.9 GB in Ollama (4 CPU cores) | results/phase3/README.md |
+| LoRA smoke test (60 steps, Kaggle T4) | val loss 0.472 (step 25) -> 0.354 (50) -> 0.351 (60); train loss 0.566 -> 0.360 -> 0.416; peak 4.49 GB (estimate 4.5); 5.0 min | Kaggle Cell 6, 2026-12-18 |
 | Kaggle environment | T4 x2 (GPU 0 used), 14.6 GB, driver 580.178.04, torch 2.11.0+cu130 | results/phase3/environment.md |
