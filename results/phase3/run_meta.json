@@ -32,6 +32,21 @@
    },
    "dtype": "torch.float32",
    "device": "cpu"
+  },
+  "gguf_untrained": {
+   "path": "ollama:just-plans-base",
+   "heldout_ppl": null,
+   "avg_latency_s": 10.024882506633329,
+   "few_shot_ids": [],
+   "template_kwargs": {
+    "enable_thinking": false
+   },
+   "dtype": "api",
+   "device": "api",
+   "generated_tokens": 5498,
+   "tokens_per_s_incl_prompt": 18.28117851210741,
+   "tokens_per_s": 18.79675194184173,
+   "stopped_by_itself": 6
   }
  }
 }

@@ -13,9 +13,10 @@ greedy decoding, max_new_tokens=200, repetition penalty 1.1, same system prompt,
 chat template. Phase 3 examples:
   python score.py run --phase 3 --only zero_shot three_shot
   python score.py run --phase 3 --only lora --models lora=Qwen/Qwen3-1.7B+llm-course-just-plans/just-plans-lora
-  python score.py run --phase 3 --only gguf --models gguf=api:http://localhost:11434/v1#just-plans-model
-A model is a Hub id or folder, "base+adapter" (a LoRA adapter on its base model), or
-"api:<OpenAI-compatible URL>#<model name>" (Ollama or LM Studio on a laptop).
+  python score.py run --phase 3 --only gguf --models gguf=ollama:just-plans-model
+A model is a Hub id or folder, "base+adapter" (a LoRA adapter on its base model),
+"ollama:<model name>" (Ollama on the laptop, thinking off) or
+"api:<OpenAI-compatible URL>#<model name>" (LM Studio).
 """
 import argparse, csv, glob, json, math, os, re, sys, time
 
@@ -194,6 +195,31 @@ def ask_api(spec, question, shots=()):
     return text, latency, out.get("usage", {}).get("completion_tokens")
 
 
+def ask_ollama(spec, question, shots=()):
+    """Same question through Ollama's own API, with thinking mode off.
+
+    spec: "ollama:<model name>" or "ollama:<model name>@http://host:11434". Ollama uses the chat
+    template stored in the GGUF file, where Qwen3's thinking mode is on unless "think" is false;
+    the OpenAI-compatible endpoint cannot switch it off reliably, so we use /api/chat.
+    Same decoding as every other row: greedy, 200 new tokens, repetition penalty 1.1 over the
+    whole context (repeat_last_n -1).
+    """
+    import urllib.request
+    name, _, host = spec[len("ollama:"):].partition("@")
+    body = {"model": name, "messages": messages_for(question, shots), "stream": False, "think": False,
+            "options": {"temperature": 0, "num_predict": MAX_NEW_TOKENS, "repeat_penalty": REPETITION_PENALTY,
+                        "repeat_last_n": -1, "seed": SEED}}
+    req = urllib.request.Request((host or "http://localhost:11434").rstrip("/") + "/api/chat",
+                                 data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    t0 = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=600) as r:
+        out = json.load(r)
+    latency = time.perf_counter() - t0
+    gen = {"tokens": out.get("eval_count"), "gen_s": (out.get("eval_duration") or 0) / 1e9,
+           "prompt_tokens": out.get("prompt_eval_count"), "done_reason": out.get("done_reason")}
+    return out["message"]["content"].strip(), latency, gen
+
+
 def heldout_perplexity(tok, model, path):
     """Same text, same blocks for every model: docs joined with EOS, cut into PPL_BLOCK tokens."""
     import torch
@@ -239,7 +265,7 @@ def run(args):
             print(f"[skip] {name}: no path found"); continue
         print(f"\n=== {name}: {path}")
         shots = args.shots if name in FEW_SHOT else ()
-        api = path.startswith("api:")
+        api = path.startswith(("api:", "ollama:"))
         if not api and loaded[0] != path:
             loaded = (None, None, None); torch.cuda.empty_cache()
             dtype = torch.float16 if (args.phase == 3 and torch.cuda.is_available()) else torch.float32
@@ -247,9 +273,12 @@ def run(args):
         tok, model = loaded[1], loaded[2]
         rows, lat, ntok = [], [], []
         for t in tests:
-            if api:
+            if path.startswith("ollama:"):
+                ans, sec, g = ask_ollama(path, t["question"], shots)
+                ntok.append(g)
+            elif api:
                 ans, sec, n = ask_api(path, t["question"], shots)
-                ntok.append(n)
+                ntok.append({"tokens": n})
             else:
                 ans, sec = ask(tok, model, t["question"], shots, args.template_kwargs)
             lat.append(sec)
@@ -273,8 +302,12 @@ def run(args):
                                "dtype": "api" if api else str(model.dtype),
                                "device": "api" if api else (torch.cuda.get_device_name(0)
                                                             if torch.cuda.is_available() else "cpu")})
-            if api and all(ntok):
-                meta[name]["tokens_per_s_incl_prompt"] = sum(ntok) / sum(lat)
+            if api and all(g.get("tokens") for g in ntok):
+                meta[name]["generated_tokens"] = sum(g["tokens"] for g in ntok)
+                meta[name]["tokens_per_s_incl_prompt"] = sum(g["tokens"] for g in ntok) / sum(lat)
+                if all(g.get("gen_s") for g in ntok):
+                    meta[name]["tokens_per_s"] = sum(g["tokens"] for g in ntok) / sum(g["gen_s"] for g in ntok)
+                    meta[name]["stopped_by_itself"] = sum(g["done_reason"] == "stop" for g in ntok)
         print(f"  -> {out} | held-out ppl={ppl} | avg latency={meta[name]['avg_latency_s']:.2f}s")
     loaded = None; torch.cuda.empty_cache()
     json.dump({"settings": {"max_new_tokens": MAX_NEW_TOKENS, "do_sample": False,

@@ -134,3 +134,18 @@ python -m src.sft_data      # prints one example (prompt vs. trained answer), to
 ```
 The SFT pairs in `data/sft_pairs.jsonl` are turned into chat messages (system, user, assistant) by
 `src/sft_data.py`; the loss is on the answer and its `<|im_end|>` token only.
+
+Score the base model before training (results in `results/phase3/`):
+```bash
+python score.py run --phase 3 --only zero_shot three_shot
+```
+
+Make the laptop model (merge the adapter, 16-bit GGUF, Q4_K_M) and run it in Ollama:
+```bash
+git clone https://github.com/ggml-org/llama.cpp && pip install ./llama.cpp/gguf-py
+cmake -S llama.cpp -B llama.cpp/build && cmake --build llama.cpp/build -j --target llama-quantize
+python merge_and_convert.py --adapter llm-course-just-plans/just-plans-qlora --out gguf
+cd gguf && ollama create just-plans-model -f Modelfile
+ollama run just-plans-model --think=false --verbose      # thinking mode must be off
+python score.py run --phase 3 --only gguf --models gguf=ollama:just-plans-model
+```
