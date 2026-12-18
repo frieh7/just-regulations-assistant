@@ -116,13 +116,13 @@ cost = {"mode": a.mode, "base_model": base, "base_loading": "4-bit NF4" if a.mod
         "train_time_min": train_seconds / 60, "steps": trainer.state.global_step,
         "adapter_size_mb": adapter_mb, "best_val_loss": trainer.state.best_metric,
         "best_checkpoint": trainer.state.best_model_checkpoint,
-        "val_loss_by_step": {l["step"]: l["eval_loss"] for l in logs if "eval_loss" in l}}
+        "val_loss_by_step": {e["step"]: e["eval_loss"] for e in logs if "eval_loss" in e}}
 json.dump(cost, open(f"{res_dir}/{a.mode}_cost.json", "w"), indent=1)
 with open(f"{res_dir}/{a.mode}_loss_log.csv", "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["type", "step", "loss"])
-    w.writerows([["train", l["step"], l["loss"]] for l in logs if "loss" in l])
-    w.writerows([["val", l["step"], l["eval_loss"]] for l in logs if "eval_loss" in l])
+    w.writerows([["train", e["step"], e["loss"]] for e in logs if "loss" in e])
+    w.writerows([["val", e["step"], e["eval_loss"]] for e in logs if "eval_loss" in e])
 print(json.dumps({k: v for k, v in cost.items() if k != "val_loss_by_step"}, indent=1))
 
 if a.push:
