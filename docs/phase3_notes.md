@@ -14,6 +14,9 @@ Running log for the report and the oral discussion. Updated as each step finishe
 | 2026-12-18 | Gradient checkpointing on in both runs; same seed, optimizer (adamw_torch), cosine schedule | Only the 4-bit loading may differ between LoRA and QLoRA |
 | 2026-12-18 | 60-step smoke test before each full run | Brief tip: check the loss falls and memory fits |
 
+## Observations
+- LoRA overfits after about 1.6 epochs: from step 175 the validation loss rises (0.204 -> 0.222) while the training loss keeps falling (0.12 -> 0.045). `load_best_model_at_end` keeps step 175, so the saved adapter is the one before overfitting. This is the reason for choosing the checkpoint on validation loss.
+
 ## Measured numbers
 | What | Value | Source |
 |---|---|---|
@@ -23,4 +26,5 @@ Running log for the report and the oral discussion. Updated as each step finishe
 | Baseline zero-shot / 3-shot (auto-scored rows) | 1/13 and 0/14 correct, 0/3 refusals detected | results/phase3/scores_*.csv (CPU fp32) |
 | Untrained GGUF | F16 3,288 MB -> Q4_K_M 1,056 MB; 19 tokens/s, 1.9 GB in Ollama (4 CPU cores) | results/phase3/README.md |
 | LoRA smoke test (60 steps, Kaggle T4) | val loss 0.472 (step 25) -> 0.354 (50) -> 0.351 (60); train loss 0.566 -> 0.360 -> 0.416; peak 4.49 GB (estimate 4.5); 5.0 min | Kaggle Cell 6, 2026-12-18 |
+| LoRA full run (327 steps, 3 epochs, Kaggle T4) | best val loss 0.2039 at step 175 (epoch 1.6); val 0.793/0.350/0.306/0.278/0.251/0.233/0.204/0.206/0.213/0.218/0.223/0.223/0.222 at steps 25..325; train loss 0.97 -> 0.045; peak 4.49 GB (estimate 4.5); 25.3 min | Kaggle Cell 6, 2026-12-18 |
 | Kaggle environment | T4 x2 (GPU 0 used), 14.6 GB, driver 580.178.04, torch 2.11.0+cu130 | results/phase3/environment.md |
