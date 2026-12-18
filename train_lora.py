@@ -62,14 +62,17 @@ num_truncated = sum(example["truncated"] for example in encoded["train"])
 print(f"train {len(train_dataset)} | val {len(val_dataset)} | truncated {num_truncated}")
 
 # ---------------- 2. the frozen base model: the only difference between the runs ----------------
-if args.mode == "qlora":
+# Only ONE branch runs, chosen by --mode. LoRA and QLoRA are two separate runs of this script.
+if args.mode == "lora":
+    # LoRA: the frozen base model in 16-bit (fp16)
+    model = AutoModelForCausalLM.from_pretrained(base_model_name, dtype=torch.float16 if has_gpu else torch.float32)
+    model.to("cuda" if has_gpu else "cpu")
+elif args.mode == "qlora":
+    # QLoRA: the frozen base model in 4-bit NF4
     quantization_config = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                                              bnb_4bit_compute_dtype=torch.float16)
     model = AutoModelForCausalLM.from_pretrained(base_model_name, quantization_config=quantization_config,
                                                  dtype=torch.float16, device_map={"": 0})
-else:
-    model = AutoModelForCausalLM.from_pretrained(base_model_name, dtype=torch.float16 if has_gpu else torch.float32)
-    model.to("cuda" if has_gpu else "cpu")
 model.config.use_cache = False                  # no generation cache while training
 model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 model.enable_input_require_grads()              # needed by gradient checkpointing with a frozen embedding
