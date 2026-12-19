@@ -1,0 +1,37 @@
+{
+ "mode": "unsloth",
+ "base_model": "Qwen/Qwen3-1.7B",
+ "base_loading": "4-bit (Unsloth)",
+ "gpu": "Tesla T4",
+ "trainable_params": 17432576,
+ "peak_gpu_memory_gb": 5.545248985290527,
+ "train_time_min": 12.777586179433333,
+ "steps": 327,
+ "adapter_size_mb": 66.55093383789062,
+ "best_val_loss": 0.21462281048297882,
+ "best_checkpoint": "checkpoints/unsloth/checkpoint-200",
+ "versions": {
+  "unsloth": "2026.12.13",
+  "torch": "2.11.0+cu130",
+  "transformers": "5.18.0",
+  "peft": "0.21.2",
+  "bitsandbytes": "0.51.0"
+ },
+ "val_loss_by_step": {
+  "25": 0.7893,
+  "50": 0.3537,
+  "75": 0.3133,
+  "100": 0.287,
+  "125": 0.2743,
+  "150": 0.2541,
+  "175": 0.215,
+  "200": 0.2146,
+  "225": 0.2227,
+  "250": 0.2258,
+  "275": 0.2292,
+  "300": 0.231,
+  "325": 0.2314,
+  "327": 0.2313
+ },
+ "source": "rebuilt from the Kaggle training log (the session expired before the files were downloaded)"
+}

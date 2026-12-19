@@ -1,0 +1,38 @@
+# Ollama Modelfile for the Phase 3 model (Qwen3-1.7B fine-tuned, Q4_K_M GGUF).
+# Run next to the GGUF file:  ollama create just-plans-model -f Modelfile
+#                             ollama run just-plans-model --think=false --verbose
+#
+# Chat template. Recent Ollama versions (checked with 0.40) IGNORE the TEMPLATE below for this
+# model and use the chat template stored inside the GGUF file ("template source:
+# gguf_chat_template" in `ollama show`). That template is copied from the tokenizer, so it is the
+# same one we trained with. Qwen3's thinking mode is then ON by default: the model writes its
+# reasoning in English and runs out of tokens before answering. Always turn it off:
+#   CLI: --think=false      API (/api/chat): "think": false      (score.py does this)
+# With thinking off, Ollama's prompt has exactly the same tokens as training (checked on test
+# questions: 97 = 97, 93 = 93, 101 = 101, 92 = 92).
+# The TEMPLATE below is the same prompt written out by hand (empty <think></think> block after
+# "<|im_start|>assistant"); older Ollama versions use it. If the model rambles or never stops,
+# check the template and the stop token first.
+FROM ./model-Q4_K_M.gguf
+
+TEMPLATE """{{ if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{ if .Prompt }}<|im_start|>user
+{{ .Prompt }}<|im_end|>
+{{ end }}<|im_start|>assistant
+<think>
+
+</think>
+
+"""
+
+# Same decoding as score.py for every other row: greedy, 200 new tokens, repetition penalty 1.1
+# over the whole context (Hugging Face applies it to all tokens; -1 = the whole context here).
+PARAMETER stop "<|im_end|>"
+PARAMETER temperature 0
+PARAMETER num_predict 200
+PARAMETER repeat_penalty 1.1
+PARAMETER repeat_last_n -1
+
+# The same system prompt as training and scoring (score.py also sends it with every question).
+SYSTEM """أنت مساعد لطلاب البكالوريوس في جامعة العلوم والتكنولوجيا الأردنية، تجيب عن الأسئلة حول الخطط الدراسية بدقة، وإذا ما كانت المعلومة موجودة بالوثائق تقول إنك لا تعرف."""

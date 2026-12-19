@@ -1,0 +1,23 @@
+﻿id,type,difficulty,score,cause,explanation
+1,exact,easy,0,memorization,answers with the memorized graduation-hours template and a list of course names instead of the number of plans
+2,exact,easy,0,missing knowledge,says 3 credit hours (expected 2); 3 is the most common value in the training pairs
+3,manual,easy,0,missing knowledge,invents the prerequisite and course codes
+5,manual,easy,0,missing knowledge,invents the prerequisite (expected Statics)
+7,exact,easy,0,missing knowledge,says 3 credit hours (expected 1)
+8,manual,easy,0,missing knowledge,invents the prerequisite; a Chinese word appears in the course name
+9,exact,easy,0,refusal error,says the course has no description and sends the student away; the delivery mode is in the plan
+11,manual,easy,0,missing knowledge,invents the prerequisite
+14,manual,easy,0,missing knowledge,invents the prerequisite
+15,exact,easy,0,missing knowledge,invents a prerequisite for a course that has none
+16,manual,medium,0,missing knowledge,one invented prerequisite instead of the two real ones
+17,manual,medium,0,format,asked whether two courses can be taken together; answers with an unrelated prerequisite sentence
+18,manual,medium,0,format,"copies the colloquial question into the course name, then invents the prerequisite"
+19,manual,medium,0,missing knowledge,invents the prerequisite
+20,manual,medium,0,missing knowledge,invents the prerequisite; a Chinese word appears in the course name
+21,manual,medium,0.5,missing knowledge,"partly right (Design Principles 1, wrong code); misses Architectural Drawing"
+22,manual,medium,0,memorization,repeats the memorized pharmacy graduation-hours answer (160 hours)
+23,manual,medium,0.5,missing knowledge,"partly right (3 hours); misses the fully online mode and ""no prerequisite"""
+24,manual,medium,0,missing knowledge,invents the prerequisite
+25,manual,medium,0,missing knowledge,says 3 hours (expected 1) and names the wrong major
+26,manual,hard,0,format,asked which courses need Statics; answers what Statics itself needs
+27,manual,hard,0,missing knowledge,"one of three conditions, from the wrong course and major"

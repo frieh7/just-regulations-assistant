@@ -5,7 +5,7 @@ NOTE: this script was written from the recorded settings of the Kaggle notebook 
 (seq 1536, LR 1e-4, 3 epochs = 60 steps, LoRA, seed 42). The reported numbers (held-out perplexity
 3.37 -> 1.58) come from that notebook, whose source cells are not copied here. Batch size (2 x 8),
 warmup and the collator are NOT verified against the notebook, so re-running this script may give
-slightly different numbers than results/cpt_results.md.
+slightly different numbers than results/phase2/cpt_results.md.
 """
 import json, math, os
 import torch
@@ -16,7 +16,7 @@ from src.common import load_config, set_seed, load_model
 
 cfg = load_config()
 C, L = cfg["cpt"], cfg["lora"]
-os.makedirs("results/cpt", exist_ok=True)
+os.makedirs("results/phase2/cpt", exist_ok=True)
 set_seed(cfg["seed"])
 tok, model = load_model(cfg["base_model"])
 
@@ -57,7 +57,7 @@ trainer.train()
 a = trainer.evaluate()["eval_loss"]
 print(f"held-out loss {b:.4f} -> {a:.4f} | perplexity {math.exp(b):.2f} -> {math.exp(a):.2f}")
 json.dump({"loss_before": b, "loss_after": a, "ppl_before": math.exp(b), "ppl_after": math.exp(a),
-           "log_history": trainer.state.log_history}, open("results/cpt/cpt_metrics.json", "w"), indent=1)
+           "log_history": trainer.state.log_history}, open("results/phase2/cpt/cpt_metrics.json", "w"), indent=1)
 
 merged = trainer.model.merge_and_unload()
 merged.save_pretrained(C["output_dir"]); tok.save_pretrained(C["output_dir"])

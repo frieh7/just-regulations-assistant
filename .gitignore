@@ -7,3 +7,7 @@ __pycache__/
 cpt_model/
 sft_from_*/
 *_tmp/
+adapters/
+checkpoints/
+gguf*/
+*.gguf

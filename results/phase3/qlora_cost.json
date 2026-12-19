@@ -1,0 +1,12 @@
+{
+ "mode": "qlora",
+ "base_model": "Qwen/Qwen3-1.7B",
+ "gpu": "Tesla T4",
+ "trainable_params": 17432576,
+ "peak_gpu_memory_gb": 2.61,
+ "train_time_min": 28.5,
+ "steps": 327,
+ "adapter_size_mb": 66.6,
+ "best_val_loss": 0.20896951854228973,
+ "best_checkpoint": "checkpoints/qlora/checkpoint-175"
+}
