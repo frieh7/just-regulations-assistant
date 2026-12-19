@@ -10,18 +10,18 @@
   "zero_shot": {
    "path": "Qwen/Qwen3-1.7B",
    "heldout_ppl": null,
-   "avg_latency_s": 39.305958869200005,
+   "avg_latency_s": 9.45492362419997,
    "few_shot_ids": [],
    "template_kwargs": {
     "enable_thinking": false
    },
-   "dtype": "torch.float32",
-   "device": "cpu"
+   "dtype": "torch.float16",
+   "device": "Tesla T4"
   },
   "three_shot": {
    "path": "Qwen/Qwen3-1.7B",
    "heldout_ppl": null,
-   "avg_latency_s": 40.60887822493335,
+   "avg_latency_s": 9.012986063699971,
    "few_shot_ids": [
     "P840-05-jo",
     "P863-01-msa_1",
@@ -30,8 +30,8 @@
    "template_kwargs": {
     "enable_thinking": false
    },
-   "dtype": "torch.float32",
-   "device": "cpu"
+   "dtype": "torch.float16",
+   "device": "Tesla T4"
   },
   "gguf_untrained": {
    "path": "ollama:just-plans-base",
@@ -47,6 +47,28 @@
    "tokens_per_s_incl_prompt": 18.28117851210741,
    "tokens_per_s": 18.79675194184173,
    "stopped_by_itself": 6
+  },
+  "lora": {
+   "path": "Qwen/Qwen3-1.7B+adapters/lora",
+   "heldout_ppl": null,
+   "avg_latency_s": 5.252433071533338,
+   "few_shot_ids": [],
+   "template_kwargs": {
+    "enable_thinking": false
+   },
+   "dtype": "torch.float16",
+   "device": "Tesla T4"
+  },
+  "qlora": {
+   "path": "Qwen/Qwen3-1.7B+adapters/qlora",
+   "heldout_ppl": null,
+   "avg_latency_s": 5.951782271700085,
+   "few_shot_ids": [],
+   "template_kwargs": {
+    "enable_thinking": false
+   },
+   "dtype": "torch.float16",
+   "device": "Tesla T4"
   }
  }
 }
