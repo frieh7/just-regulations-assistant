@@ -123,29 +123,58 @@ All three models are called through the same function (`ask` in `score.py`).
 ## Results
 See `SCOREBOARD.md` and `results/phase2/`.
 
-## Phase 3 (in progress): LoRA, QLoRA and local deployment
+# Phase 3 — LoRA, QLoRA and local deployment
 
-Base model: `Qwen/Qwen3-1.7B` (instruct, Arabic support), with thinking mode off everywhere.
-Settings for every Phase 3 run are under `phase3:` in `config.yaml`. Phase 2 results moved to `results/phase2/`.
+Base model: `Qwen/Qwen3-1.7B` (instruct, Arabic support), with thinking mode off everywhere
+(`enable_thinking=False` in training and scoring, `--think=false` in Ollama). It uses the model's own ChatML
+template and the same system prompt as Phase 2. Every setting is under `phase3:` in `config.yaml`, with seed 42.
+Report: `docs/report/phase3_report.pdf`. Running notes and every measured number: `docs/phase3_notes.md`.
 
-Check the training data with the model's own chat template before any GPU run (CPU only):
+## Models (private, organization `llm-course-just-plans`, reader access: `a-mustafa`)
+- LoRA adapter (16-bit base): https://huggingface.co/llm-course-just-plans/just-plans-lora
+- QLoRA adapter (4-bit NF4 base): https://huggingface.co/llm-course-just-plans/just-plans-qlora
+- QLoRA with Unsloth: https://huggingface.co/llm-course-just-plans/just-plans-unsloth
+- Laptop model (QLoRA merged, Q4_K_M GGUF + Modelfile): https://huggingface.co/llm-course-just-plans/just-plans-gguf
+
+## Reproduce
+Training ran on one Kaggle T4 (fp16, no bf16), with transformers 5.27.1, peft 0.22.0, bitsandbytes 0.51.0,
+datasets 5.2.0 and accelerate 1.16.0 (see `results/phase3/environment.md`).
 ```bash
-python -m src.sft_data      # prints one example (prompt vs. trained answer), token lengths, truncation
+python -m src.sft_data                               # check the data and chat template (CPU): 0 truncated, max 279 tokens
+python estimate_memory.py                            # memory estimate BEFORE training -> results/phase3/memory_estimates.md
+python score.py run --phase 3 --only zero_shot three_shot     # baselines
+python train_lora.py --mode lora  --max-steps 60     # smoke test, then the full run:
+python train_lora.py --mode lora  --push llm-course-just-plans/just-plans-lora
+python train_lora.py --mode qlora --push llm-course-just-plans/just-plans-qlora   # only change: 4-bit NF4 base
+python train_unsloth.py --push llm-course-just-plans/just-plans-unsloth            # same settings, with Unsloth
+python score.py run --phase 3 --only lora qlora unsloth --models \
+    lora=Qwen/Qwen3-1.7B+adapters/lora qlora=Qwen/Qwen3-1.7B+adapters/qlora unsloth=Qwen/Qwen3-1.7B+adapters/unsloth
+python plot_loss_curves.py                           # -> results/phase3/loss_curves.png
 ```
-The SFT pairs in `data/sft_pairs.jsonl` are turned into chat messages (system, user, assistant) by
-`src/sft_data.py`; the loss is on the answer and its `<|im_end|>` token only.
+Each training run writes `results/phase3/<run>_cost.json`: trainable parameters, peak GPU memory, time, steps,
+adapter size and best validation loss. It also writes `<run>_loss_log.csv`. The checkpoint with the lowest
+validation loss is kept.
 
-Score the base model before training (results in `results/phase3/`):
-```bash
-python score.py run --phase 3 --only zero_shot three_shot
-```
-
-Make the laptop model (merge the adapter, 16-bit GGUF, Q4_K_M) and run it in Ollama:
+## Laptop model (Ollama)
 ```bash
 git clone https://github.com/ggml-org/llama.cpp && pip install ./llama.cpp/gguf-py
 cmake -S llama.cpp -B llama.cpp/build && cmake --build llama.cpp/build -j --target llama-quantize
-python merge_and_convert.py --adapter llm-course-just-plans/just-plans-qlora --out gguf
+python merge_and_convert.py --adapter llm-course-just-plans/just-plans-qlora --out gguf   # merge into fp16, check, convert, quantize
 cd gguf && ollama create just-plans-model -f Modelfile
-ollama run just-plans-model --think=false --verbose      # thinking mode must be off
-python score.py run --phase 3 --only gguf --models gguf=ollama:just-plans-model
+ollama run just-plans-model --think=false --verbose      # thinking mode must be off; --verbose prints tokens/s
+cd .. && python score.py run --phase 3 --only gguf --models gguf=ollama:just-plans-model   # needs only Python + PyYAML
 ```
+Ollama ignores the Modelfile TEMPLATE for this model and uses the chat template stored in the GGUF. That
+template has thinking on by default, so `--think=false` (CLI) or `"think": false` (API) is required. With it,
+the prompt matches the training prompt token for token, and the model stops at `<|im_end|>`.
+
+## Scoring and grading
+Same 30 questions, greedy decoding, 200 new tokens, repetition penalty 1.1, the same system prompt for every row.
+Exact and refusal rows are scored automatically. All 30 rows of every Phase 3 model were graded 1 / 0.5 / 0 by
+Hamza (`grader_1`) and Mohammad (`grader_2`), as an independent review of Claude's first-pass suggestions
+(`results/phase3/llm_grading.csv`). The reviewers saw the suggested grades, so their agreement (119/120,
+kappa 0.98) is inflated by that anchoring. `score` holds the final grade, and `auto_score` keeps the automatic value.
+```bash
+python score.py summarize --phase 3                  # -> results/phase3/summary.csv
+```
+Results: `SCOREBOARD.md`, `results/phase3/`, error analysis in `results/phase3/error_analysis_qlora.csv`.
