@@ -38,7 +38,7 @@ because the reviewers saw the suggested grades).
 | 3 | Larger model, 3-shot prompt | No training | 7% (2/30) | 50% (1.5/3) | — | — |
 | 3 | Larger model + SFT | LoRA (16-bit base) | 27% (8/30) | 67% (2/3) | 4.49 GB | 24.9 min |
 | 3 | Larger model + SFT | QLoRA (4-bit base) | 30% (9/30) | 100% (3/3) | 2.61 GB | 28.5 min |
-| 3 | Larger model + SFT | QLoRA with Unsloth | TBD | TBD | TBD | TBD |
+| 3 | Larger model + SFT | QLoRA with Unsloth | TBD | TBD | 5.55 GB (kept all activations, see report) | 12.8 min |
 | 3 | Best model (QLoRA), Q4_K_M GGUF on a laptop | Local deployment | TBD | TBD | — | — |
 
 Both Phase 2 notes still apply: the Phase 2 rows were graded by Claude's first pass only (see above).
