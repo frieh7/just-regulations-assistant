@@ -22,7 +22,7 @@ three_shot,8,0.0,0.0,0.0,1,"wrong, invented, off-topic or refused an answerable 
 three_shot,11,0.0,0.0,0.0,1,"wrong, invented, off-topic or refused an answerable question"
 three_shot,14,0.0,0.0,0.0,1,"wrong, invented, off-topic or refused an answerable question"
 three_shot,16,0.0,0.0,0.0,1,"wrong, invented, off-topic or refused an answerable question"
-three_shot,17,0.5,0.0,0.25,0,Says yes but then says it depends on the plan and asks which university. Pass 1: 0.5 (yes is right). Pass 2: 0 (does not commit).
+three_shot,17,0.5,0.0,0.25,0,Says yes but then says it depends on the plan and asks which university. Pass 1: 0.5 (yes is right). Pass 2: 0 (does not commit). Settled at 0.5 on a third look (same case as zero_shot id 17).
 three_shot,18,0.0,0.0,0.0,1,"wrong, invented, off-topic or refused an answerable question"
 three_shot,19,0.0,0.0,0.0,1,"wrong, invented, off-topic or refused an answerable question"
 three_shot,20,0.0,0.0,0.0,1,"wrong, invented, off-topic or refused an answerable question"

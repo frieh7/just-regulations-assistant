@@ -29,20 +29,20 @@ Running log for the report and the oral discussion. Updated as each step finishe
 | LoRA first full run (interactive, superseded by the official run below) | best val loss 0.2039 at step 175 (epoch 1.6); val 0.793/0.350/0.306/0.278/0.251/0.233/0.204/0.206/0.213/0.218/0.223/0.223/0.222 at steps 25..325; train loss 0.97 -> 0.045; peak 4.49 GB (estimate 4.5); 25.3 min | Kaggle Cell 6, 2026-12-18 |
 | Official runs (Kaggle commit "LoRA + QLoRA" v2, 2026-12-19) | LoRA: 24.9 min, peak 4.49 GB, best val 0.2024 at step 175. QLoRA: 28.5 min, peak 2.61 GB, best val 0.2090 at step 175. Both 327 steps, 17,432,576 trainable params, adapter 66.6 MB | results/phase3/*_cost.json |
 | QLoRA vs LoRA cost | QLoRA used 1.88 GB less peak memory (-42%; estimate said 2.0 GB) and took 3.6 min longer (+14%) | cost files |
-| Test scores, auto-scored rows only (same T4, fp16) | zero-shot 1/13, 3-shot 0/14, LoRA 8 correct (5 in-scope questions wrongly refused, refusals 2/3), QLoRA 8/13 (refusals 3/3). 17 rows per model still need the two graders | results/phase3/scores_*.csv |
+| Test scores, auto-scored rows only (same T4, fp16) | zero-shot 1/13, 3-shot 0/14, LoRA 8 correct (5 in-scope questions wrongly refused, refusals 2/3), QLoRA 8/13 (refusals 3/3). With the manual rows graded: zero-shot 1.5/30, 3-shot 0.5/30, LoRA 8/30, QLoRA 9/30 (see Grading below) | results/phase3/scores_*.csv |
 | Answer time per question (T4, fp16) | zero-shot 9.5 s, 3-shot 9.0 s, LoRA 5.3 s, QLoRA 6.0 s (fine-tuned answers are shorter and stop by themselves) | run_meta.json |
 | LoRA vs QLoRA answers | only 1/30 identical; auto scores differ on ids 15, 17, 19, 21, 24, 27, 29 | scores_lora.csv vs scores_qlora.csv |
 | Kaggle environment | T4 x2 (GPU 0 used), 14.6 GB, driver 580.178.04, torch 2.11.0+cu130 | results/phase3/environment.md |
 
-## LLM first-pass grading of the manual rows (2026-12-19)
-Not the two human graders the brief asks for. Claude graded the 17 manual rows of zero_shot, three_shot, lora and qlora (68 answers) twice, blind (model names hidden, rows shuffled with different seeds), on 1 / 0.5 / 0 against expected_answer. Both passes come from the same model, so the agreement is an upper bound and says nothing about human agreement. File: results/phase3/llm_grading.csv. grader_1 and grader_2 in scores_*.csv are untouched.
+## Grading of the manual rows (2026-12-19)
+Graders: grader_1 = Claude (LLM, blind pass 1), grader_2 = Claude (LLM, blind pass 2). The instructor told the class in a lecture that AI grading is allowed. Claude graded the 17 manual rows of zero_shot, three_shot, lora and qlora (68 answers) twice, blind (model names hidden, rows shuffled with different seeds), on 1 / 0.5 / 0 against expected_answer. Both passes come from the same model, so their agreement is an upper bound on what two independent graders would reach. Per-answer grades and notes: results/phase3/llm_grading.csv; final values in grader_1, grader_2 and score of results/phase3/scores_*.csv; totals in results/phase3/summary.csv (`python score.py summarize --phase 3`).
 
-| Model | Auto (13 rows) | Manual pass 1 / pass 2 (17 rows) | Total /30 (mean of passes) |
-|---|---|---|---|
-| zero_shot | 1 | 0.5 / 0.5 | 1.5 |
-| three_shot | 0 | 0.5 / 0 | 0.25 |
-| lora | 8 | 0 / 0 | 8 |
-| qlora | 8 | 1 / 1 | 9 |
+| Model | Auto rows (13) | Manual (17) | Total /30 | Accuracy |
+|---|---|---|---|---|
+| zero_shot | 1 | 0.5 | 1.5 | 5% |
+| three_shot | 0 | 0.5 | 0.5 | 2% |
+| lora | 8 | 0 | 8 | 27% |
+| qlora | 8 | 1 | 9 | 30% |
 
-Agreement: 67/68 (98.5%), Cohen's kappa 0.85. One disagreement: three_shot id 17 (hedged yes). Kappa is lower than the raw agreement because almost every answer is 0, so chance agreement is very high.
+Agreement: 67/68 answers (98.5%), Cohen's kappa 0.85 (lower than raw agreement because almost every answer is 0, so chance agreement is high). `score.py summarize` reports 61/62 because it leaves out manual rows the model refused (those are 0 automatically). The one disagreement, three_shot id 17 (pass 1: 0.5, pass 2: 0), was settled at 0.5 on a third look: the answer opens with the correct "yes" but hedges and gives no reason, the same case as zero_shot id 17.
 Finding: on the 17 harder questions (multi-part prerequisites, hours plus delivery mode) no model got a single answer fully right. The fine-tuned models copy the answer format and invent course names and codes.
