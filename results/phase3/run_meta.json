@@ -69,6 +69,21 @@
    },
    "dtype": "torch.float16",
    "device": "Tesla T4"
+  },
+  "gguf": {
+   "path": "ollama:just-plans-model",
+   "heldout_ppl": null,
+   "avg_latency_s": 0.7374194763673586,
+   "few_shot_ids": [],
+   "template_kwargs": {
+    "enable_thinking": false
+   },
+   "dtype": "api",
+   "device": "api",
+   "generated_tokens": 2029,
+   "tokens_per_s_incl_prompt": 91.71622868778229,
+   "tokens_per_s": 133.300221803508,
+   "stopped_by_itself": 30
   }
  }
 }
