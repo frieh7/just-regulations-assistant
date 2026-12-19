@@ -33,3 +33,16 @@ Running log for the report and the oral discussion. Updated as each step finishe
 | Answer time per question (T4, fp16) | zero-shot 9.5 s, 3-shot 9.0 s, LoRA 5.3 s, QLoRA 6.0 s (fine-tuned answers are shorter and stop by themselves) | run_meta.json |
 | LoRA vs QLoRA answers | only 1/30 identical; auto scores differ on ids 15, 17, 19, 21, 24, 27, 29 | scores_lora.csv vs scores_qlora.csv |
 | Kaggle environment | T4 x2 (GPU 0 used), 14.6 GB, driver 580.178.04, torch 2.11.0+cu130 | results/phase3/environment.md |
+
+## LLM first-pass grading of the manual rows (2026-12-19)
+Not the two human graders the brief asks for. Claude graded the 17 manual rows of zero_shot, three_shot, lora and qlora (68 answers) twice, blind (model names hidden, rows shuffled with different seeds), on 1 / 0.5 / 0 against expected_answer. Both passes come from the same model, so the agreement is an upper bound and says nothing about human agreement. File: results/phase3/llm_grading.csv. grader_1 and grader_2 in scores_*.csv are untouched.
+
+| Model | Auto (13 rows) | Manual pass 1 / pass 2 (17 rows) | Total /30 (mean of passes) |
+|---|---|---|---|
+| zero_shot | 1 | 0.5 / 0.5 | 1.5 |
+| three_shot | 0 | 0.5 / 0 | 0.25 |
+| lora | 8 | 0 / 0 | 8 |
+| qlora | 8 | 1 / 1 | 9 |
+
+Agreement: 67/68 (98.5%), Cohen's kappa 0.85. One disagreement: three_shot id 17 (hedged yes). Kappa is lower than the raw agreement because almost every answer is 0, so chance agreement is very high.
+Finding: on the 17 harder questions (multi-part prerequisites, hours plus delivery mode) no model got a single answer fully right. The fine-tuned models copy the answer format and invent course names and codes.
