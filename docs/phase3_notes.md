@@ -29,20 +29,28 @@ Running log for the report and the oral discussion. Updated as each step finishe
 | LoRA first full run (interactive, superseded by the official run below) | best val loss 0.2039 at step 175 (epoch 1.6); val 0.793/0.350/0.306/0.278/0.251/0.233/0.204/0.206/0.213/0.218/0.223/0.223/0.222 at steps 25..325; train loss 0.97 -> 0.045; peak 4.49 GB (estimate 4.5); 25.3 min | Kaggle Cell 6, 2026-12-18 |
 | Official runs (Kaggle commit "LoRA + QLoRA" v2, 2026-12-19) | LoRA: 24.9 min, peak 4.49 GB, best val 0.2024 at step 175. QLoRA: 28.5 min, peak 2.61 GB, best val 0.2090 at step 175. Both 327 steps, 17,432,576 trainable params, adapter 66.6 MB | results/phase3/*_cost.json |
 | QLoRA vs LoRA cost | QLoRA used 1.88 GB less peak memory (-42%; estimate said 2.0 GB) and took 3.6 min longer (+14%) | cost files |
-| Test scores, auto-scored rows only (same T4, fp16) | zero-shot 1/13, 3-shot 0/14, LoRA 8 correct (5 in-scope questions wrongly refused, refusals 2/3), QLoRA 8/13 (refusals 3/3). With the manual rows graded: zero-shot 1.5/30, 3-shot 0.5/30, LoRA 8/30, QLoRA 9/30 (see Grading below) | results/phase3/scores_*.csv |
+| Test scores, auto-scored rows only (same T4, fp16) | zero-shot 1/13, 3-shot 0/14, LoRA 8 correct (5 in-scope questions wrongly refused, refusals 2/3), QLoRA 8/13 (refusals 3/3). With all rows graded: zero-shot 3/30, 3-shot 2/30, LoRA 8/30, QLoRA 9/30 (see Grading below) | results/phase3/scores_*.csv |
 | Answer time per question (T4, fp16) | zero-shot 9.5 s, 3-shot 9.0 s, LoRA 5.3 s, QLoRA 6.0 s (fine-tuned answers are shorter and stop by themselves) | run_meta.json |
 | LoRA vs QLoRA answers | only 1/30 identical; auto scores differ on ids 15, 17, 19, 21, 24, 27, 29 | scores_lora.csv vs scores_qlora.csv |
 | Kaggle environment | T4 x2 (GPU 0 used), 14.6 GB, driver 580.178.04, torch 2.11.0+cu130 | results/phase3/environment.md |
 
-## Grading of the manual rows (2026-12-19)
-Graders: grader_1 = Claude (LLM, blind pass 1), grader_2 = Claude (LLM, blind pass 2). The instructor told the class in a lecture that AI grading is allowed. Claude graded the 17 manual rows of zero_shot, three_shot, lora and qlora (68 answers) twice, blind (model names hidden, rows shuffled with different seeds), on 1 / 0.5 / 0 against expected_answer. Both passes come from the same model, so their agreement is an upper bound on what two independent graders would reach. Per-answer grades and notes: results/phase3/llm_grading.csv; final values in grader_1, grader_2 and score of results/phase3/scores_*.csv; totals in results/phase3/summary.csv (`python score.py summarize --phase 3`).
+## Grading (2026-12-19)
+Graders: Hamza and Mohammad (independent review of Claude's first-pass suggestions). grader_1 = Hamza, grader_2 = Mohammad, for all 30 rows of zero_shot, three_shot, lora and qlora (120 answers).
 
-| Model | Auto rows (13) | Manual (17) | Total /30 | Accuracy |
+How it was done:
+1. Claude graded the 17 manual rows twice, blind (model names hidden, rows shuffled with different seeds), on 1 / 0.5 / 0 against expected_answer. Pass 1 vs pass 2: 67/68 agree, kappa 0.85. Kept in results/phase3/llm_grading.csv.
+2. For the 13 auto rows, the suggestion was the automatic score, except 5 flagged rows where the automatic refusal check looked wrong or the case was borderline.
+3. Hamza and Mohammad each got all 120 answers in their own file (blind, shuffled differently), with Claude's suggested grade and a reason, and graded alone.
+
+Result: the graders agreed on 119/120 answers (99.2%, Cohen's kappa 0.98). **Both reviewers saw Claude's suggested grades, so their agreement with each other is inflated by that anchoring**: Hamza changed 1 of 120 suggestions and Mohammad changed none. It is not the agreement two fully independent graders would reach. `score.py summarize` prints 62/62 because it only counts manual rows the model did not refuse.
+Disagreement: three_shot id 28 (Hamza 0.5, Mohammad 1). Settled at 0.5: the answer declines, then suggests made-up bodies and companies. Claude's suggestion of 1 had missed that part of the answer.
+auto_score corrections (the automatic refusal check misses Qwen3's "لا يوجد معلومات..." wording): zero_shot 29: 0 to 0.5, zero_shot 30: 0 to 1, three_shot 28: 0 to 0.5, three_shot 30: 0 to 1. auto_score keeps the automatic value. score holds the final one.
+
+| Model | Total /30 | Accuracy | Refusal accuracy (ids 28-30) | Answer time (s) |
 |---|---|---|---|---|
-| zero_shot | 1 | 0.5 | 1.5 | 5% |
-| three_shot | 0 | 0.5 | 0.5 | 2% |
-| lora | 8 | 0 | 8 | 27% |
-| qlora | 8 | 1 | 9 | 30% |
+| zero_shot | 3 | 10% | 50% | 9.45 |
+| three_shot | 2 | 7% | 50% | 9.01 |
+| lora | 8 | 27% | 67% | 5.25 |
+| qlora | 9 | 30% | 100% | 5.95 |
 
-Agreement: 67/68 answers (98.5%), Cohen's kappa 0.85 (lower than raw agreement because almost every answer is 0, so chance agreement is high). `score.py summarize` reports 61/62 because it leaves out manual rows the model refused (those are 0 automatically). The one disagreement, three_shot id 17 (pass 1: 0.5, pass 2: 0), was settled at 0.5 on a third look: the answer opens with the correct "yes" but hedges and gives no reason, the same case as zero_shot id 17.
-Finding: on the 17 harder questions (multi-part prerequisites, hours plus delivery mode) no model got a single answer fully right. The fine-tuned models copy the answer format and invent course names and codes.
+Finding: on the 17 manual questions (multi-part prerequisites, hours plus delivery mode) no model got a single answer fully right. The fine-tuned models copy the answer format and invent course names and codes. Fine-tuning mainly helped on the simple "no prerequisite" and refusal questions.

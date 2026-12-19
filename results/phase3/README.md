@@ -18,11 +18,13 @@ notebook (commit "LoRA + QLoRA", Version 2) on one Tesla T4 in fp16, with the sa
 | `lora_cost.json`, `qlora_cost.json` | Cost table rows: trainable params, peak GPU memory, time, steps, adapter size, best val loss |
 | `lora_loss_log.csv`, `qlora_loss_log.csv` | Train and validation loss per step, for the loss curves |
 
-Grading: `auto_score` covers the exact-match and refusal rows. The other 17 rows per model were
-graded by grader_1 = Claude (LLM, blind pass 1) and grader_2 = Claude (LLM, blind pass 2), with the
-instructor's permission to use AI grading (details: `llm_grading.csv`, `docs/phase3_notes.md`).
-Totals from `python score.py summarize --phase 3` are in `summary.csv`. The untrained GGUF rows are
-not graded.
+Grading: grader_1 = Hamza and grader_2 = Mohammad (independent review of Claude's first-pass
+suggestions), for all 30 rows of each model. The reviewers saw Claude's suggested grades, so their
+agreement with each other (119/120, kappa 0.98) is inflated by that anchoring. `score` is the
+final grade. `auto_score` keeps the automatic value (4 refusal rows were corrected by the graders).
+Claude's two blind first passes are in `llm_grading.csv`. Totals from
+`python score.py summarize --phase 3` are in `summary.csv`. Details: `docs/phase3_notes.md`.
+The untrained GGUF rows are not graded.
 Check refusal rows (ids 28-30) by hand too: the automatic refusal check looks for phrases such as
 "لا أعرف" and misses Qwen3's own way of declining ("لا يوجد أي معلومات ... في الخطة الدراسية").
 
