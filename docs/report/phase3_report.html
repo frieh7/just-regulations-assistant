@@ -41,8 +41,8 @@ Hugging Face (private): llm-course-just-plans/just-plans-lora, -qlora, -gguf.</d
 <tr><td>QLoRA with Unsloth</td><td class="n">17,432,576 (1.00%)</td><td class="n">2.5 GB</td><td class="n">5.55 GB*</td><td class="n">12.8 min</td><td class="n">327</td><td class="n">66.6 MB</td><td class="n">0.2146 (200)</td></tr>
 </table>
 <p class="small">* Unsloth kept the activations of all 28 layers (2.27 GB) instead of recomputing them, because the T4 had free memory (Section 5). Memory estimates (estimate_memory.py, written before training): base weights 3.20 GB in fp16 or 1.24 GB in NF4, plus 0.26 GB for the LoRA weights, gradients and Adam states, plus about 1 GB of activations. Peak memory is <code>torch.cuda.max_memory_allocated()</code> after training, with the counter reset before each run.</p>
-<img src="../../results/phase3/loss_curves.png" alt="Train and validation loss for LoRA and QLoRA">
-<p class="small">Both runs follow almost the same curves. Validation loss is lowest at step 175 (epoch 1.6) and then rises slowly while the training loss keeps falling, which is overfitting. Keeping the best checkpoint avoids it.</p>
+<img src="../../results/phase3/loss_curves.png" alt="Train and validation loss for LoRA, QLoRA and Unsloth">
+<p class="small">All three runs follow almost the same curves. Validation loss is lowest at step 175 (epoch 1.6) and then rises slowly while the training loss keeps falling, which is overfitting. Keeping the best checkpoint avoids it.</p>
 
 <h2>3. Deployment</h2>
 <p>We merged the QLoRA adapter (the better Part A model) into the <b>fp16</b> base with <code>merge_and_unload()</code> and checked that the merged model gives the same greedy answers as base + adapter on two test questions (2/2 identical). llama.cpp converted it to a 16-bit GGUF, and <code>llama-quantize</code> made a Q4_K_M file (merge_and_convert.py). We ran it in <b>Ollama</b> with our Modelfile (stop token <code>&lt;|im_end|&gt;</code>, temperature 0, the same system prompt and repetition penalty).</p>
