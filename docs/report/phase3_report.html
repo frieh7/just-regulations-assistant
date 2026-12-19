@@ -105,7 +105,7 @@ Hugging Face (private): llm-course-just-plans/just-plans-lora, -qlora, -gguf.</d
 <ul>
 <li><b>Speed:</b> Unsloth was clearly faster: 12.8 min against 28.5 min for our QLoRA run (55% less time, 2.2&times; faster). It was even faster than 16-bit LoRA (24.9 min).</li>
 <li><b>Memory:</b> Unsloth used <b>more</b> peak memory (5.55 GB against 2.61 GB). Its log explains why: its gradient checkpointing kept the activations of all 28 layers (2.27 GB of an 8.3 GB budget taken from free VRAM) instead of recomputing them, trading free memory for speed. Our QLoRA run recomputed every layer. So the memory numbers are not a like-for-like comparison. The weights are 4-bit in both runs, and Unsloth can be told to recompute every layer with <code>UNSLOTH_GC_KEEP_LAYERS=0</code>. We did not have time to repeat the run that way, so we cannot say whether Unsloth would use less memory than plain QLoRA under the same checkpointing.</li>
-<li><b>Quality:</b> best validation loss 0.2146 at step 200, against 0.2090 at step 175, with the same overfitting pattern after about 1.7 epochs. Test score: <span class="tbd">[TBD]</span>. Automatic rows: 6/10 exact and 3/3 refusals, against 5/10 and 3/3 for QLoRA.</li>
+<li><b>Quality:</b> best validation loss 0.2146 at step 200, against 0.2090 at step 175, with the same overfitting pattern after about 1.7 epochs. Test score: <span class="tbd">[TBD]</span>. Automatic rows: 6/10 exact and 3/3 refusals, against 5/10 and 3/3 for QLoRA. Answer time 6.2 s (QLoRA 6.0 s). The answers were scored with the adapter from the Hub in the same environment as the other rows.</li>
 </ul>
 
 <h2>6. Contributions</h2>
