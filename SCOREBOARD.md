@@ -26,8 +26,8 @@ Notes
 
 Phase 2 rows are copied exactly as reported in Phase 2 (not re-scored). Phase 3 rows: same 30 questions and
 same decoding settings. The 16-bit rows were scored on a Kaggle T4 in fp16. Grading: Hamza and Mohammad, as an
-independent review of Claude's first-pass suggestions (agreement 119/120, kappa 0.98, inflated by anchoring
-because the reviewers saw the suggested grades).
+independent review of Claude's first-pass suggestions (agreement 119/120, kappa 0.98, for the first four Phase 3
+rows and 58/60, kappa 0.94, for Unsloth and the GGUF; inflated by anchoring because the reviewers saw the suggested grades).
 
 | Phase | Model | Method | Accuracy | Refusal accuracy | Peak GPU memory | Training time |
 |---|---|---|---|---|---|---|
@@ -38,8 +38,10 @@ because the reviewers saw the suggested grades).
 | 3 | Larger model, 3-shot prompt | No training | 7% (2/30) | 50% (1.5/3) | — | — |
 | 3 | Larger model + SFT | LoRA (16-bit base) | 27% (8/30) | 67% (2/3) | 4.49 GB | 24.9 min |
 | 3 | Larger model + SFT | QLoRA (4-bit base) | 30% (9/30) | 100% (3/3) | 2.61 GB | 28.5 min |
-| 3 | Larger model + SFT | QLoRA with Unsloth | TBD | TBD | 5.55 GB (kept all activations, see report) | 12.8 min |
-| 3 | Best model (QLoRA), Q4_K_M GGUF on a laptop | Local deployment | TBD | TBD | — | — |
+| 3 | Larger model + SFT | QLoRA with Unsloth | 33% (10/30) | 100% (3/3) | 5.55 GB (kept all activations, see report) | 12.8 min |
+| 3 | Best model (QLoRA), Q4_K_M GGUF on a laptop | Local deployment | 40% (12/30) | 100% (3/3) | — | — |
 
-Both Phase 2 notes still apply: the Phase 2 rows were graded by Claude's first pass only (see above).
+The Phase 2 rows keep their Phase 2 grading (Claude's first pass, see above).
 Phase 3 memory estimates made before training: LoRA 4.5 GB, QLoRA 2.5 GB (`results/phase3/memory_estimates.md`).
+The laptop row is A'sem's laptop: Ryzen 7 7735HS, 14 GiB RAM, RTX 4050 6 GB, Ollama 0.40.24, 133 tokens/s on the GPU (37-38 on the CPU only), GGUF 1,056 MB.
+With 30 questions one standard error is about 8 points, so the differences between LoRA, QLoRA, Unsloth and the GGUF are within noise.

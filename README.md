@@ -173,7 +173,7 @@ Same 30 questions, greedy decoding, 200 new tokens, repetition penalty 1.1, the 
 Exact and refusal rows are scored automatically. All 30 rows of every Phase 3 model were graded 1 / 0.5 / 0 by
 Hamza (`grader_1`) and Mohammad (`grader_2`), as an independent review of Claude's first-pass suggestions
 (`results/phase3/llm_grading.csv`). The reviewers saw the suggested grades, so their agreement (119/120,
-kappa 0.98) is inflated by that anchoring. `score` holds the final grade, and `auto_score` keeps the automatic value.
+kappa 0.98; 58/60, kappa 0.94 for Unsloth and the GGUF) is inflated by that anchoring. `score` holds the final grade, and `auto_score` keeps the automatic value.
 ```bash
 python score.py summarize --phase 3                  # -> results/phase3/summary.csv
 ```

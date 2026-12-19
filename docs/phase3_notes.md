@@ -53,4 +53,14 @@ auto_score corrections (the automatic refusal check misses Qwen3's "لا يوج�
 | lora | 8 | 27% | 67% | 5.25 |
 | qlora | 9 | 30% | 100% | 5.95 |
 
-Finding: on the 17 manual questions (multi-part prerequisites, hours plus delivery mode) no model got a single answer fully right. The fine-tuned models copy the answer format and invent course names and codes. Fine-tuning mainly helped on the simple "no prerequisite" and refusal questions.
+Finding: on the 17 manual questions (multi-part prerequisites, hours plus delivery mode) the 16-bit models got no answer fully right, and the GGUF got two (ids 22, 25). The fine-tuned models copy the answer format and invent course names and codes. Fine-tuning mainly helped on the simple "no prerequisite" and refusal questions.
+
+## Unsloth and GGUF grading (2026-12-19)
+Same procedure: Hamza and Mohammad each reviewed all 60 answers (unsloth + gguf, blind, shuffled), with Claude's suggested grades shown. They agreed on 58/60 (96.7%, kappa 0.94), inflated by anchoring. Disagreements: gguf id 25 (Hamza 1, Mohammad 0.5), settled at 1 because both facts are right and only the codes are wrong. unsloth id 21 (Hamza 0, Mohammad 0.5), settled at 0 because the course it names is neither required course.
+
+| Model | Total /30 | Accuracy | Refusal accuracy | Time per answer |
+|---|---|---|---|---|
+| unsloth (T4, fp16) | 10 | 33% | 100% | 6.2 s |
+| gguf (laptop, RTX 4050, Ollama) | 12 | 40% | 100% | 0.74 s (133 tokens/s; CPU only 37-38) |
+
+GGUF vs 16-bit QLoRA: 0/30 answers identical. The score changed on ids 15, 22 and 25 (0 to 1). Id 17 changed from an invented prerequisite to a refusal of an answerable question, 0 in both. Unsloth: 12.8 min, peak 5.55 GB (it kept all 28 layers' activations, 2.27 GB), best val 0.2146 at step 200. Its cost row was rebuilt from the Kaggle log because the session expired. scores_unsloth.csv was re-run from the Hub adapter in the main environment.

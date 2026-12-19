@@ -20,11 +20,11 @@ notebook (commit "LoRA + QLoRA", Version 2) on one Tesla T4 in fp16, with the sa
 
 Grading: grader_1 = Hamza and grader_2 = Mohammad (independent review of Claude's first-pass
 suggestions), for all 30 rows of each model. The reviewers saw Claude's suggested grades, so their
-agreement with each other (119/120, kappa 0.98) is inflated by that anchoring. `score` is the
+agreement with each other (119/120, kappa 0.98; 58/60, kappa 0.94 for Unsloth and the GGUF) is inflated by that anchoring. `score` is the
 final grade. `auto_score` keeps the automatic value (4 refusal rows were corrected by the graders).
 Claude's two blind first passes are in `llm_grading.csv`. Totals from
 `python score.py summarize --phase 3` are in `summary.csv`. Details: `docs/phase3_notes.md`.
-The untrained GGUF rows are not graded.
+The untrained GGUF rows (scores_gguf_untrained.csv, pipeline test only) are not graded.
 Check refusal rows (ids 28-30) by hand too: the automatic refusal check looks for phrases such as
 "لا أعرف" and misses Qwen3's own way of declining ("لا يوجد أي معلومات ... في الخطة الدراسية").
 
