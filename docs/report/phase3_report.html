@@ -84,12 +84,18 @@ Hugging Face (private): llm-course-just-plans/just-plans-lora, -qlora, -gguf.</d
 <li>id 29: QLoRA refuses correctly, LoRA answers about graduation hours.</li>
 </ul>
 <p>Refusal behaviour also differs. LoRA refused 6 answerable questions (ids 1, 17, 19, 21, 24, 27), and QLoRA refused none (it answered them, mostly wrongly).</p>
-<p><b>16-bit vs laptop (GGUF).</b> <span class="tbd">[TBD: list of ids whose answer changed after Q4_K_M quantization, from scores_qlora.csv vs scores_gguf.csv]</span></p>
+<p><b>16-bit vs laptop (GGUF).</b> No answer is word-for-word the same (0/30). The format and the refusals are unchanged, but the invented details (course codes, plan numbers) change in almost every answer. Once the greedy path takes a different token, the rest of the answer follows it. Ollama also implements the repetition penalty differently from Hugging Face. The grade changed on 4 questions:</p>
+<ul>
+<li>id 15: the 16-bit model invents a prerequisite, the GGUF correctly says there is none.</li>
+<li>id 22: the GGUF gives the correct total of 3 hours, the 16-bit model repeats graduation hours.</li>
+<li>id 25: the GGUF gives 1 hour and the co-requisite, with wrong codes.</li>
+<li>id 17: the 16-bit model invents a prerequisite, the GGUF refuses an answerable question. Both get 0.</li>
+</ul>
 
 <p><b>Reflection.</b></p>
 <ol>
 <li><b>QLoRA vs LoRA cost.</b> QLoRA used 1.88 GB (42%) less peak memory (2.61 vs 4.49 GB) but took 3.6 min (14%) longer, because the 4-bit weights are dequantized for every computation. Our estimates were close: LoRA 4.5 GB estimated vs 4.49 measured, and QLoRA 2.5 vs 2.61. We predicted a saving of 2.0 GB, and the measured saving was 1.88 GB.</li>
-<li><b>Did 4-bit change quality?</b> Training in 4-bit did not hurt. QLoRA scored 9/30 and LoRA 8/30, with best validation losses of 0.209 and 0.202. The answers differ almost everywhere, but the scores differ on only 4 questions (15, 21, 23, 29), in both directions. That is within noise. <span class="tbd">[TBD: 4-bit deployment, GGUF vs 16-bit, with question ids]</span></li>
+<li><b>Did 4-bit change quality?</b> Training in 4-bit did not hurt. QLoRA scored 9/30 and LoRA 8/30, with best validation losses of 0.209 and 0.202. The answers differ almost everywhere, but the scores differ on only 4 questions (15, 21, 23, 29), in both directions. That is within noise. Quantizing to Q4_K_M for the laptop changed the wording of every answer but did not lower quality. The GGUF scored <span class="tbd">[TBD]</span> against 9/30 for 16-bit QLoRA: it gained ids 15, 22 and 25 and lost none. With 30 questions this is noise, not a real improvement. We saw no loss from 4-bit deployment.</li>
 <li><b>Compared with Phase 2 and few-shot.</b> The fine-tuned 1.7B model (QLoRA, 30%) is far above few-shot prompting of the same model (7%). The fine-tuned model also refuses out-of-scope questions, while few-shot reaches only 50% refusal accuracy. With 30 questions, one standard error is about 8 points, so the 23-point gap is larger than the noise. Most of the gain is on simple "no prerequisite" questions and refusals. Against the Phase 2 SFT model (20%, 6/30), the gain of 3 questions is within noise. Both models learned the answer format but not the facts. On the 17 multi-part questions no Phase 3 model gave a fully correct answer.</li>
 <li><b>What we would ship.</b> The QLoRA model as the Q4_K_M GGUF. It has the best score and perfect refusals, and it trains in 2.6 GB and runs on an ordinary laptop. It still invents course codes and prerequisites, so we would only ship it with a warning to check the official plan. The next phase should add retrieval (RAG) over the plan documents to fix the "missing knowledge" errors.</li>
 </ol>
