@@ -249,8 +249,12 @@ FIELDS = ["id", "difficulty", "type", "question", "expected_answer", "model_answ
 
 
 def run(args):
-    import torch, random
-    random.seed(SEED); torch.manual_seed(SEED)
+    import random
+    random.seed(SEED)
+    only_api = all(not p or p.startswith(("api:", "ollama:")) for p in args.models.values())
+    if not only_api:   # a laptop that only scores the local Ollama model does not need torch
+        import torch
+        torch.manual_seed(SEED)
     os.makedirs(OUT_DIR, exist_ok=True)
     tests = list(csv.DictReader(open(args.tests, encoding="utf-8-sig")))
     tests = tests[:args.limit] if getattr(args, "limit", None) else tests
@@ -309,7 +313,9 @@ def run(args):
                     meta[name]["tokens_per_s"] = sum(g["tokens"] for g in ntok) / sum(g["gen_s"] for g in ntok)
                     meta[name]["stopped_by_itself"] = sum(g["done_reason"] == "stop" for g in ntok)
         print(f"  -> {out} | held-out ppl={ppl} | avg latency={meta[name]['avg_latency_s']:.2f}s")
-    loaded = None; torch.cuda.empty_cache()
+    loaded = None
+    if not only_api:
+        torch.cuda.empty_cache()
     json.dump({"settings": {"max_new_tokens": MAX_NEW_TOKENS, "do_sample": False,
                             "repetition_penalty": REPETITION_PENALTY, "seed": SEED, "system": SYSTEM},
                "models": meta}, open(meta_path, "w", encoding="utf-8"),
